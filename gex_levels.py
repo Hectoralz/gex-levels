@@ -159,8 +159,8 @@ def levels(s, opts, r):
     net = {k: calls.get(k, 0.0) + puts.get(k, 0.0) for k in set(calls) | set(puts)
            if abs(k / s - 1) <= 0.05}
     ranked = [k for k in sorted(net, key=lambda k: abs(net[k]), reverse=True) if k not in (cw, pw)]
-    up = {k: v for k, v in calls.items() if k > cw}
-    dn = {k: v for k, v in puts.items() if k < pw}
+    up = {k: v for k, v in calls.items() if cw < k <= cw * 1.03}
+    dn = {k: v for k, v in puts.items() if pw * 0.97 <= k < pw}
     bc = max(up, key=up.get) if up else None
     bp = min(dn, key=dn.get) if dn else None
     return {"GF": gamma_flip(s, opts, r), "CW": cw, "PW": pw, "BC": bc, "BP": bp, "ranked": ranked}
