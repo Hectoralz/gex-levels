@@ -16,7 +16,7 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
@@ -159,7 +159,11 @@ def levels(s, opts, r):
     net = {k: calls.get(k, 0.0) + puts.get(k, 0.0) for k in set(calls) | set(puts)
            if abs(k / s - 1) <= 0.05}
     ranked = [k for k in sorted(net, key=lambda k: abs(net[k]), reverse=True) if k not in (cw, pw)]
-    return {"GF": gamma_flip(s, opts, r), "CW": cw, "PW": pw, "ranked": ranked}
+    up = {k: v for k, v in calls.items() if k > cw}
+    dn = {k: v for k, v in puts.items() if k < pw}
+    bc = max(up, key=up.get) if up else None
+    bp = min(dn, key=dn.get) if dn else None
+    return {"GF": gamma_flip(s, opts, r), "CW": cw, "PW": pw, "BC": bc, "BP": bp, "ranked": ranked}
 
 
 def compute(ticker, futures=None, days=45, rate=0.04, strike_range=0.10):
@@ -187,6 +191,19 @@ def compute(ticker, futures=None, days=45, rate=0.04, strike_range=0.10):
             out.append(f"P{i}={px(k)}")
         for i, k in enumerate(main_lv["ranked"][3:6], 1):
             out.append(f"S{i}={px(k)}")
+        if main_lv["BC"] is not None:
+            out.append(f"BC={px(main_lv['BC'])}")
+        if main_lv["BP"] is not None:
+            out.append(f"BP={px(main_lv['BP'])}")
+
+    # Weekly walls: expirations through this Friday (next Friday if this week is done)
+    today = now.date()
+    friday = today + timedelta(days=(4 - today.weekday()) % 7)
+    week = [o for o in opts if o[5] <= friday] or [o for o in opts if o[5] <= friday + timedelta(days=7)]
+    week_lv = levels(spot, week, rate) if week else None
+    if week_lv:
+        out.append(f"CWW={px(week_lv['CW'])}")
+        out.append(f"PWW={px(week_lv['PW'])}")
 
     near = min(o[5] for o in opts)
     zero = [o for o in opts if o[5] == near]

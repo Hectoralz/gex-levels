@@ -28,7 +28,7 @@ TICKERS = [
     ("ES", "_SPX", "SP:SPX", "^GSPC"),
 ]
 
-KEYS = ["GF", "CW", "PW", "P1", "P2", "P3", "S1", "S2", "S3", "GF0", "CW0", "PW0"]
+KEYS = ["GF", "CW", "PW", "P1", "P2", "P3", "S1", "S2", "S3", "BC", "BP", "CWW", "PWW", "GF0", "CW0", "PW0"]
 GROUPS = [
     ("Gamma Flip", ["GF"]),
     ("Call Wall", ["CW"]),
@@ -36,6 +36,8 @@ GROUPS = [
     ("Primarios Γ", ["P1", "P2", "P3"]),
     ("Secundarios λ", ["S1", "S2", "S3"]),
     ("0DTE", ["GF0", "CW0", "PW0"]),
+    ("Semanales", ["CWW", "PWW"]),
+    ("Backstops", ["BC", "BP"]),
 ]
 
 TOUCH = 0.0005    # price within 0.05% of the level = touch
