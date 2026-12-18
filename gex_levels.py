@@ -151,9 +151,12 @@ def levels(s, opts, r):
     calls, puts = strike_gex(s, opts, r)
     if not calls or not puts:
         return None
-    cw = max(calls, key=calls.get)
-    pw = min(puts, key=puts.get)
-    net = {k: calls.get(k, 0.0) + puts.get(k, 0.0) for k in set(calls) | set(puts)}
+    above = {k: v for k, v in calls.items() if k >= s} or calls
+    below = {k: v for k, v in puts.items() if k <= s} or puts
+    cw = max(above, key=above.get)
+    pw = min(below, key=below.get)
+    net = {k: calls.get(k, 0.0) + puts.get(k, 0.0) for k in set(calls) | set(puts)
+           if abs(k / s - 1) <= 0.05}
     ranked = [k for k in sorted(net, key=lambda k: abs(net[k]), reverse=True) if k not in (cw, pw)]
     return {"GF": gamma_flip(s, opts, r), "CW": cw, "PW": pw, "ranked": ranked}
 
