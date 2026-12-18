@@ -24,10 +24,68 @@ URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{}.json"
 SYM = re.compile(r"^([A-Z]+)(\d{6})([CP])(\d{8})$")
 
 
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.cboe.com/",
+    "Origin": "https://www.cboe.com",
+}
+
+
+def fetch_cboe(ticker):
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(URL.format(ticker), headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)["data"]
+        except Exception as e:
+            last = e
+            import time as _t
+            _t.sleep(3 * (attempt + 1))
+    raise last
+
+
+def fetch_yahoo(ticker, max_days=45):
+    """Fallback: Yahoo Finance via yfinance, returned in the same shape as CBOE data."""
+    import yfinance as yf
+    t = yf.Ticker("^" + ticker.lstrip("_"))
+    spot = float(t.fast_info["last_price"])
+    today = datetime.now(ET).date()
+    options = []
+    for e in t.options:
+        if (datetime.strptime(e, "%Y-%m-%d").date() - today).days > max_days:
+            continue
+        ch = t.option_chain(e)
+        for df in (ch.calls, ch.puts):
+            for _, row in df.iterrows():
+                oi = row.get("openInterest")
+                iv = row.get("impliedVolatility")
+                options.append({
+                    "option": str(row["contractSymbol"]),
+                    "open_interest": 0 if oi != oi or oi is None else float(oi),
+                    "iv": 0 if iv != iv or iv is None else float(iv),
+                })
+    if not options:
+        raise RuntimeError("Yahoo returned no options")
+    return {"current_price": spot, "options": options}
+
+
+SOURCE = {}
+
+
 def fetch(ticker):
-    req = urllib.request.Request(URL.format(ticker), headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)["data"]
+    try:
+        data = fetch_cboe(ticker)
+        SOURCE[ticker] = "CBOE"
+        return data
+    except Exception as e:
+        print(f"CBOE failed for {ticker}: {e} -> trying Yahoo", file=sys.stderr)
+    data = fetch_yahoo(ticker)
+    SOURCE[ticker] = "Yahoo"
+    return data
 
 
 def parse(data, now, max_days, spot, strike_range):
@@ -134,7 +192,7 @@ def compute(ticker, futures=None, days=45, rate=0.04, strike_range=0.10):
         out.append(f"CW0={px(zero_lv['CW'])}")
         out.append(f"PW0={px(zero_lv['PW'])}")
 
-    info = f"{ticker} spot {spot:.2f} | nearest expiry {near} | {len(opts)} options"
+    info = f"{ticker} spot {spot:.2f} | nearest expiry {near} | {len(opts)} options | source {SOURCE.get(ticker, '?')}"
     return ";".join(out), info
 
 
