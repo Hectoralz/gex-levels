@@ -74,6 +74,7 @@ def fetch_yahoo(ticker, max_days=45):
 
 
 SOURCE = {}
+SPOT = {}
 
 
 def fetch(ticker):
@@ -164,6 +165,7 @@ def levels(s, opts, r):
 def compute(ticker, futures=None, days=45, rate=0.04, strike_range=0.10):
     data = fetch(ticker)
     spot = float(data.get("current_price") or data.get("close"))
+    SPOT[ticker] = spot
     now = datetime.now(ET)
     opts = parse(data, now, days, spot, strike_range)
     if not opts:
