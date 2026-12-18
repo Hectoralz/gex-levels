@@ -152,8 +152,10 @@ def levels(s, opts, r):
     calls, puts = strike_gex(s, opts, r)
     if not calls or not puts:
         return None
-    above = {k: v for k, v in calls.items() if k >= s} or calls
-    below = {k: v for k, v in puts.items() if k <= s} or puts
+    above = ({k: v for k, v in calls.items() if s <= k <= s * 1.05}
+             or {k: v for k, v in calls.items() if k >= s} or calls)
+    below = ({k: v for k, v in puts.items() if s * 0.95 <= k <= s}
+             or {k: v for k, v in puts.items() if k <= s} or puts)
     cw = max(above, key=above.get)
     pw = min(below, key=below.get)
     net = {k: calls.get(k, 0.0) + puts.get(k, 0.0) for k in set(calls) | set(puts)
