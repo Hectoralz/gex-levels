@@ -3,6 +3,7 @@ name: GEX levels
 on:
   schedule:
     - cron: "15 12 * * 1-5"   # ~7:15 AM New York (before the open)
+    - cron: "0 17 * * 1-5"    # ~12:00 PM New York (midday update)
     - cron: "30 21 * * 1-5"   # ~4:30 PM New York (after the close)
   workflow_dispatch:
 
